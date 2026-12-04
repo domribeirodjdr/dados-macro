@@ -20,7 +20,7 @@ Se algum valor mudar (dados novos ou revistos), grava o `macro.json` e muda a da
 
 ## As previsões do Banco de Portugal
 
-As previsões (`previsoes.AAAA`: `pib`, `ipc`, `fonte`) saem nos Boletins Económicos do Banco de Portugal (março, junho, outubro e dezembro). O Banco de Portugal não tem API para elas (o BPstat só tem dados observados), mas o Conselho das Finanças Públicas publica o [histórico de projeções](https://www.cfp.pt/en/data/projection-history) de todas as instituições num CSV. Desde 04-12-2026 a mesma tarefa semanal lê daí o boletim mais recente do Banco de Portugal (PIB real e IHPC) e grava as previsões para o ano corrente e seguintes. O campo `previsoes_boletim` (AAAA-MM) diz de que boletim são. Nunca substitui previsões de um boletim mais recente já gravado (por exemplo, introduzidas à mão).
+As previsões (`previsoes.AAAA`: `pib`, `ipc`, `fonte`) saem nos Boletins Económicos do Banco de Portugal (março, junho, outubro e dezembro). O Banco de Portugal não tem API para elas (o BPstat só tem dados observados), mas o Conselho das Finanças Públicas publica o [histórico de projeções](https://www.cfp.pt/en/data/projection-history) de todas as instituições num CSV. Desde 04-12-2026 a mesma tarefa semanal lê daí o boletim mais recente do Banco de Portugal (PIB real, IHPC e taxa de desemprego) e grava as previsões para o ano corrente e seguintes. O campo `previsoes_boletim` (AAAA-MM) diz de que boletim são. Nunca substitui previsões de um boletim mais recente já gravado (por exemplo, introduzidas à mão).
 
 O CFP só atualiza o CSV alguns dias depois de cada boletim. Se for preciso antes disso, ou se o CFP mudar a página, introduz-se à mão:
 

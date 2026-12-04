@@ -51,17 +51,20 @@
     "2026": {
       "pib": 2.3,
       "ipc": 3.1,
-      "fonte": "Banco de Portugal, Boletim Económico de outubro de 2026"
+      "fonte": "Banco de Portugal, Boletim Económico de outubro de 2026",
+      "desemprego": 5.6
     },
     "2027": {
       "pib": 1.8,
       "ipc": 2.4,
-      "fonte": "Banco de Portugal, Boletim Económico de outubro de 2026"
+      "fonte": "Banco de Portugal, Boletim Económico de outubro de 2026",
+      "desemprego": 5.6
     },
     "2028": {
       "pib": 1.8,
       "ipc": 2.0,
-      "fonte": "Banco de Portugal, Boletim Económico de outubro de 2026"
+      "fonte": "Banco de Portugal, Boletim Económico de outubro de 2026",
+      "desemprego": 5.6
     }
   }
 }

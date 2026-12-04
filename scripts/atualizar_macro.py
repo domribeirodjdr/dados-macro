@@ -11,7 +11,7 @@ Fontes (API JSON do INE, https://www.ine.pt/ine/json_indicador/pindica.jsp):
 Previsões ("previsoes"): o Banco de Portugal não tem API para as projeções (o BPstat só tem dados
 observados), mas o Conselho das Finanças Públicas (CFP) publica o histórico de projeções de todas as
 instituições num CSV (https://www.cfp.pt/en/data/projection-history). Daí sai o Boletim Económico mais
-recente do Banco de Portugal (PIB real e IHPC). O link do CSV muda a cada atualização ("_data[N].csv"),
+recente do Banco de Portugal (PIB real, IHPC e taxa de desemprego). O link do CSV muda a cada atualização ("_data[N].csv"),
 por isso lê-se primeiro da página. Só se gravam se o boletim for igual ou mais recente do que o que já
 está no ficheiro ("previsoes_boletim"); assim uma introdução manual mais recente não é desfeita.
 As "notas" de cada ano mantêm-se.
@@ -91,7 +91,7 @@ def desemprego(ano):
 PAGINA_CFP = "https://www.cfp.pt/en/data/projection-history"
 MESES_PT = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro",
             "outubro", "novembro", "dezembro"]
-VARIAVEIS_BDP = {"Real GDP": "pib", "HICP": "ipc"}
+VARIAVEIS_BDP = {"Real GDP": "pib", "HICP": "ipc", "Unemployment rate": "desemprego"}
 
 
 def baixar(url):
@@ -101,7 +101,7 @@ def baixar(url):
 
 
 def previsoes_bdp():
-    """Último Boletim Económico do Banco de Portugal no histórico do CFP: ("AAAA-MM", fonte, {ano: {pib, ipc}})."""
+    """Último Boletim Económico do Banco de Portugal no histórico do CFP: ("AAAA-MM", fonte, {ano: {pib, ipc, desemprego}})."""
     pagina = baixar(PAGINA_CFP).decode("utf-8", errors="replace")
     m = re.search(r'href="([^"]*_data[^"]*\.csv)"', pagina)
     if not m:
