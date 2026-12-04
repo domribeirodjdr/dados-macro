@@ -20,7 +20,13 @@ Se algum valor mudar (dados novos ou revistos), grava o `macro.json` e muda a da
 
 ## O que continua manual: as previsões
 
-As previsões (`previsoes.AAAA`: `pib`, `ipc`, `fonte`) não têm API: saem nos Boletins Económicos do Banco de Portugal (março, junho, outubro e dezembro), em PDF. Atualizam-se à mão no `macro.json`, mudando também `atualizado` para o dia, e com push. Se ficarem desatualizadas, a app continua a usar as últimas; se não houver previsão para o ano seguinte, o Relatório de Gestão marca-a a amarelo para completar. As `notas` de cada ano (frase extra no enquadramento) também são manuais e o script mantém-nas.
+As previsões (`previsoes.AAAA`: `pib`, `ipc`, `fonte`) não têm API: saem nos Boletins Económicos do Banco de Portugal (março, junho, outubro e dezembro), em PDF. O campo `previsoes_boletim` (AAAA-MM) diz de que boletim são as previsões gravadas.
+
+**No PC (não vai para o GitHub, ver `.gitignore`):**
+- `dados_macro.py`, no Repositório de Scripts, grupo **Diversos**: "Atualizar dados macro (INE + previsões do Banco de Portugal)". Faz `git pull`, atualiza os dados do INE e, se indicar o mês do boletim e as projeções do PIB e da inflação (ano do boletim e seguinte), grava-as. Depois faz commit e push.
+- Lembrete: a tarefa agendada `\DDR\Lembrete previsoes BdP (dia 25)` corre `agendado_lembrete_previsoes.bat` no dia 25 de cada mês (`dados_macro.py --lembrete`). Se já saiu um boletim mais recente do que `previsoes_boletim`, envia um email com os passos. Também está no repositório, em Tarefas Agendadas. Registos em `logs\`.
+
+Também se pode editar o `macro.json` à mão (mudando `atualizado` e `previsoes_boletim`) e fazer push. Se ficarem desatualizadas, a app continua a usar as últimas; se não houver previsão para o ano seguinte, o Relatório de Gestão marca-a a amarelo para completar. As `notas` de cada ano (frase extra no enquadramento) também são manuais e o script mantém-nas.
 
 ## Notas sobre os dados (2026-12-04)
 - PIB: a série do INE foi revista; com os dados de novembro de 2026, 2024 = 2,7% (e não 2,2%) e 2025 = 1,9%.
