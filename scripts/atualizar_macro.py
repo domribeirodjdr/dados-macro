@@ -8,8 +8,13 @@ Fontes (API JSON do INE, https://www.ine.pt/ine/json_indicador/pindica.jsp):
          (Base 2025); o valor de dezembro é a variação média anual. Portugal, Total.
   - Desemprego: 0012173 - Taxa de desemprego (Série 2021), anual. Portugal, HM.
 
-As previsões ("previsoes") não têm API (Boletim Económico do Banco de Portugal, em PDF):
-ficam como estão e atualizam-se à mão. As "notas" de cada ano também se mantêm.
+Previsões ("previsoes"): o Banco de Portugal não tem API para as projeções (o BPstat só tem dados
+observados), mas o Conselho das Finanças Públicas (CFP) publica o histórico de projeções de todas as
+instituições num CSV (https://www.cfp.pt/en/data/projection-history). Daí sai o Boletim Económico mais
+recente do Banco de Portugal (PIB real e IHPC). O link do CSV muda a cada atualização ("_data[N].csv"),
+por isso lê-se primeiro da página. Só se gravam se o boletim for igual ou mais recente do que o que já
+está no ficheiro ("previsoes_boletim"); assim uma introdução manual mais recente não é desfeita.
+As "notas" de cada ano mantêm-se.
 
 Se um valor não vier (INE em baixo, ano ainda sem dados), fica o que já estava no ficheiro.
 Só muda a data "atualizado" quando algum valor muda.
@@ -17,8 +22,12 @@ Só muda a data "atualizado" quando algum valor muda.
 Corre localmente (python scripts/atualizar_macro.py) ou pelo GitHub Actions. Sem dependências.
 """
 
+import csv
 import datetime as dt
+import io
 import json
+import re
+from decimal import ROUND_HALF_UP, Decimal
 import sys
 import time
 import urllib.request
@@ -79,6 +88,44 @@ def desemprego(ano):
     return vals[0] if vals and vals[0] is not None else None
 
 
+PAGINA_CFP = "https://www.cfp.pt/en/data/projection-history"
+MESES_PT = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro",
+            "outubro", "novembro", "dezembro"]
+VARIAVEIS_BDP = {"Real GDP": "pib", "HICP": "ipc"}
+
+
+def baixar(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (dados-macro)"})
+    with urllib.request.urlopen(req, timeout=90) as r:
+        return r.read()
+
+
+def previsoes_bdp():
+    """Último Boletim Económico do Banco de Portugal no histórico do CFP: ("AAAA-MM", fonte, {ano: {pib, ipc}})."""
+    pagina = baixar(PAGINA_CFP).decode("utf-8", errors="replace")
+    m = re.search(r'href="([^"]*_data[^"]*\.csv)"', pagina)
+    if not m:
+        raise RuntimeError("não encontrei o CSV na página do CFP")
+    url = m.group(1).replace("[", "%5B").replace("]", "%5D")
+    linhas = list(csv.DictReader(io.StringIO(baixar(url).decode("utf-8-sig", errors="replace")), delimiter=";"))
+    bdp = [r for r in linhas if r.get("Institution") == "BdP" and r.get("Variable") in VARIAVEIS_BDP
+           and "Bulletin" in (r.get("Publication") or "")]
+    if not bdp:
+        raise RuntimeError("o CSV do CFP não tem projeções do Banco de Portugal")
+    data = max(r["Date"] for r in bdp)
+    ult = [r for r in bdp if r["Date"] == data]
+    boletim = data[:7]
+    fonte = f"Banco de Portugal, Boletim Económico de {MESES_PT[int(data[5:7]) - 1]} de {data[:4]}"
+    prev = {}
+    for r in ult:
+        try:
+            v = float(Decimal(r["Value"].replace(",", ".")).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)) + 0.0
+        except Exception:  # noqa: BLE001
+            continue
+        prev.setdefault(r["Year"], {})[VARIAVEIS_BDP[r["Variable"]]] = v
+    return boletim, fonte, prev
+
+
 def main():
     dados = json.loads(DESTINO.read_text(encoding="utf-8"))
     anos = dados.setdefault("anos", {})
@@ -108,9 +155,37 @@ def main():
         print(a, novo)
 
     if obtidos == 0:
-        print("ERRO: o INE não devolveu nenhum valor; o macro.json fica igual.")
-        return 1
+        print("Aviso: o INE não devolveu nenhum valor; ficam os dados anteriores.")
     dados["anos"] = {k: anos[k] for k in sorted(anos)}
+
+    # previsões do Banco de Portugal (via CFP)
+    ok_prev = False
+    try:
+        boletim, fonte, prev = previsoes_bdp()
+        ok_prev = True
+        tem = dados.get("previsoes_boletim")
+        print(f"Previsões no CFP: {fonte} ({boletim}); no ficheiro: {tem}")
+        if tem and boletim < tem:
+            print("  O ficheiro já tem previsões de um boletim mais recente: ficam as do ficheiro.")
+        else:
+            P = dados.setdefault("previsoes", {})
+            for ano, v in sorted(prev.items()):
+                if int(ano) < hoje.year:
+                    continue  # anos já fechados: valem os dados do INE
+                novo = dict(v, fonte=fonte)
+                if {k: P.get(ano, {}).get(k) for k in novo} != novo:
+                    mudou.append(f"previsões {ano}: {P.get(ano)} -> {novo}")
+                    P[ano] = dict(P.get(ano, {}), **novo)
+            if tem != boletim:
+                mudou.append(f"previsoes_boletim: {tem} -> {boletim}")
+                dados["previsoes_boletim"] = boletim
+            dados["previsoes"] = {k: P[k] for k in sorted(P)}
+    except Exception as e:  # noqa: BLE001
+        print(f"Aviso: não foi possível ler as previsões do CFP ({e}); ficam as anteriores.")
+
+    if obtidos == 0 and not ok_prev:
+        print("ERRO: nem o INE nem o CFP responderam; o macro.json fica igual.")
+        return 1
     if mudou:
         dados["atualizado"] = hoje.isoformat()
         DESTINO.write_text(json.dumps(dados, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
