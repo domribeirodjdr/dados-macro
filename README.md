@@ -6,18 +6,24 @@ Ficheiro `macro.json` com os indicadores macroeconómicos (PIB, inflação, dese
 - A app tenta ler este ficheiro quando abre. Se não houver internet, usa os dados que traz embutidos (os desta pasta na altura em que a versão foi montada).
 - Só contém dados públicos. Nada das empresas é enviado: a app só faz o download deste ficheiro.
 
-## Atualizar (1 ou 2 vezes por ano)
+## Atualização automática (como na app WACC)
 
-1. Editar `macro.json`:
-   - `anos.AAAA`: `pib` (crescimento real, %), `ipc` (variação média anual, %), `desemprego` (%), `fonte` e, opcionalmente, `notas` (frase que entra no texto do enquadramento).
-   - `previsoes.AAAA`: `pib`, `ipc` e `fonte` (ex.: Boletim Económico do Banco de Portugal).
-   - Mudar `atualizado` para a data do dia (`AAAA-MM-DD`): a app só aceita dados online mais recentes do que os que já tem.
-2. `git commit` + `git push`: o GitHub Pages publica sozinho em 1 ou 2 minutos.
+Todas as segundas-feiras às 06:30 UTC, a tarefa `.github/workflows/atualizar-macro.yml` corre `scripts/atualizar_macro.py`, que vai buscar à API do INE:
 
-Quando sai o INE (contas nacionais anuais em fevereiro/março) e quando sai cada Boletim Económico do Banco de Portugal (março, junho, outubro, dezembro).
+| Dado | Indicador INE | Como |
+|---|---|---|
+| PIB (crescimento real) | 0013430, PIB em volume encadeado, trimestral (Base 2021) | soma dos 4 trimestres do ano face ao ano anterior |
+| Inflação (IPC) | 0014649, taxa de variação média dos últimos 12 meses (Base 2025) | valor de dezembro, Portugal, Total |
+| Desemprego | 0012173, taxa de desemprego anual (Série 2021) | Portugal, HM |
 
-## Fontes da versão de 2026-12-04
-- PIB 2016–2025: INE, contas nacionais anuais (quadro do GEE de 27-03-2026); 2025 = 1,9% (INE, 27-02-2026).
+Se algum valor mudar (dados novos ou revistos), grava o `macro.json` e muda a data `atualizado`. O GitHub Pages republica e as apps passam a usar os dados novos na abertura seguinte. Também se pode correr à mão: separador **Actions** do repositório → "Atualizar dados macro (INE)" → **Run workflow**, ou `python scripts/atualizar_macro.py` nesta pasta, seguido de push.
+
+## O que continua manual: as previsões
+
+As previsões (`previsoes.AAAA`: `pib`, `ipc`, `fonte`) não têm API: saem nos Boletins Económicos do Banco de Portugal (março, junho, outubro e dezembro), em PDF. Atualizam-se à mão no `macro.json`, mudando também `atualizado` para o dia, e com push. Se ficarem desatualizadas, a app continua a usar as últimas; se não houver previsão para o ano seguinte, o Relatório de Gestão marca-a a amarelo para completar. As `notas` de cada ano (frase extra no enquadramento) também são manuais e o script mantém-nas.
+
+## Notas sobre os dados (2026-12-04)
+- PIB: a série do INE foi revista; com os dados de novembro de 2026, 2024 = 2,7% (e não 2,2%) e 2025 = 1,9%.
 - Desemprego 2025 = 6,0%, 2024 = 6,4% (INE).
 - IPC 2025 = 2,3%, 2024 = 2,4%, 2023 = 4,3% (INE; o de 2025 convém confirmar no destaque anual do IPC).
 - Previsões 2026/2027: Banco de Portugal, Boletim Económico de outubro de 2026 (PIB 2,3% e 1,8%; inflação 3,1% e 2,4%).

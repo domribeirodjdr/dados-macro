@@ -1,0 +1,34 @@
+name: Atualizar dados macro (INE)
+
+on:
+  schedule:
+    - cron: "30 6 * * 1"   # todas as segundas-feiras às 06:30 UTC
+  workflow_dispatch:         # permite correr à mão no separador "Actions"
+
+permissions:
+  contents: write
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Atualizar macro.json
+        run: python scripts/atualizar_macro.py
+
+      - name: Gravar alterações (se houver)
+        run: |
+          if git diff --quiet -- macro.json; then
+            echo "Sem alterações nos dados."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add macro.json
+          git commit -m "Atualizar dados macro $(date -u +%Y-%m-%d)"
+          git push
