@@ -1,0 +1,5 @@
+# Ferramentas locais (repositório de scripts e tarefa agendada): não vão para o repositório público
+dados_macro.py
+agendado_*.bat
+logs/
+__pycache__/
